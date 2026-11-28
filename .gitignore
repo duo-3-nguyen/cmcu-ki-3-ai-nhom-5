@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Kaggle Jupyter Proxy credentials & session files (chứa token truy cập, không đẩy lên Git)
+Kaggle's Jupyter Server - VSCode Compatible URL.txt
+kaggle_url.txt
+.kaggle_kernel_id.txt
+
+# Outputs: chỉ giữ lại ảnh kết quả của 2 notebook chính, bỏ qua các thư mục thử nghiệm/nháp
+outputs/*
+!outputs/weather_classification_knn_svm/
+!outputs/visualize_feature_extraction/
+
+# Temporary / Office lock / OS / IDE files
+~$*.docx
+~$*.doc
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
