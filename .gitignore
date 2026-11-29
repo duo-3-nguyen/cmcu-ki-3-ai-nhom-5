@@ -15,8 +15,9 @@ Kaggle's Jupyter Server - VSCode Compatible URL.txt
 kaggle_url.txt
 .kaggle_kernel_id.txt
 
-# Outputs: chỉ giữ lại ảnh kết quả của 2 notebook chính, bỏ qua các thư mục thử nghiệm/nháp
+# Outputs: chỉ giữ lại cleaning_log.csv và ảnh kết quả của 2 notebook chính, bỏ qua các thư mục thử nghiệm/nháp
 outputs/*
+!outputs/cleaning_log.csv
 !outputs/weather_classification_knn_svm/
 !outputs/visualize_feature_extraction/
 

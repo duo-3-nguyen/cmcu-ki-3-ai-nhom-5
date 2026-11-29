@@ -34,8 +34,8 @@ Dữ liệu có hai điểm cần lưu ý:
 - **Có ảnh nhiễu từ Internet**: lẫn ảnh trắng đen, ảnh có viền cùng màu xung quanh, ảnh quá dài hoặc quá hẹp và một số ảnh trùng nhau nhưng bị gắn nhãn khác nhau, nên cần làm sạch trước khi train.
 
 ## 1.3. Các chức năng chính của chương trình
-Chương trình trong notebook [weather_classification_knn_svm.ipynb](weather_classification_knn_svm.ipynb) gồm **6 bước**:
-1. **Load và làm sạch dữ liệu**: đọc 18.039 ảnh gốc, thực hiện 4 bước làm sạch (xóa ảnh trắng đen, cắt viền cùng màu, xóa ảnh quá dài/hẹp, xóa bản sai nhãn ở ảnh trùng khác nhãn) và lưu cleaning log vào [cleaning_log.csv](cleaning_log.csv), giữ lại **17.735 ảnh sạch**.
+Chương trình trong notebook [weather_classification_knn_svm.ipynb](../notebooks/weather_classification_knn_svm.ipynb) gồm **6 bước**:
+1. **Load và làm sạch dữ liệu**: đọc 18.039 ảnh gốc, thực hiện 4 bước làm sạch (xóa ảnh trắng đen, cắt viền cùng màu, xóa ảnh quá dài/hẹp, xóa bản sai nhãn ở ảnh trùng khác nhãn) và lưu cleaning log vào [cleaning_log.csv](../outputs/cleaning_log.csv), giữ lại **17.735 ảnh sạch**.
 2. **Chia tập dữ liệu**: chia theo tỷ lệ **70% Train (12.414 ảnh) / 15% Val (2.660 ảnh) / 15% Test (2.661 ảnh)** (`stratify`, giữ nguyên tỷ lệ các lớp, `random_seed = 0`).
 3. **Chạy thử KNN và SVM với pixel thô**: resize ảnh về `16×16` RGB (768 feature), chuẩn hóa và chạy thử trên tập Val với `k = 5`, `C = 0.1` làm baseline; xem confusion matrix và 12 ảnh đoán sai của từng mô hình.
 4. **Chạy thử KNN và SVM với Histogram HSV + Sobel**: chia ảnh thành 3 dải ngang, tính Histogram HSV + trung bình cạnh Sobel (78 feature), chạy trên tập Val với cùng `k = 5`, `C = 0.1` để so sánh trực tiếp với pixel thô.
@@ -105,14 +105,14 @@ flowchart TD
 
 ## 3.1. Load và làm sạch dữ liệu
 
-Dataset gốc gồm **18.039 ảnh**. Chương trình quét toàn bộ ảnh theo **4 bước làm sạch** và lưu cleaning log vào [cleaning_log.csv](cleaning_log.csv):
+Dataset gốc gồm **18.039 ảnh**. Chương trình quét toàn bộ ảnh theo **4 bước làm sạch** và lưu cleaning log vào [cleaning_log.csv](../outputs/cleaning_log.csv):
 
 1. **Xóa ảnh trắng đen (`1_anh_trang_den` — 229 ảnh)**: Với mỗi pixel, tính hiệu giữa kênh lớn nhất và nhỏ nhất (`max - min`); nếu 99% pixel có hiệu `<= 2` thì xóa (ví dụ `#10783`). Cách này lọc đúng ảnh trắng đen mà không xóa nhầm ảnh sương mù hay tuyết thật.
 2. **Cắt viền cùng màu (`2_cat_vien_cung_mau` — 38 ảnh)**: Quét từ 4 mép ảnh vào trong để tìm các hàng/cột cùng màu (`std < 3,5`). Chỉ cắt khi có **viền cùng màu ở cả hai cạnh đối diện** (trên–dưới hoặc trái–phải) chiếm từ `1,5%` diện tích trở lên (ví dụ `#6000` cắt từ `480×360` còn `480×320`, `#9302` cắt từ `374×500` còn `308×449`). Điều kiện hai cạnh đối diện cùng màu giúp giữ nguyên bầu trời tự nhiên và ảnh chụp qua khung cửa sổ như `#7617`.
 3. **Xóa ảnh quá dài hoặc quá hẹp (`3_ty_le_cuc_doan` — 34 ảnh)**: Xóa ảnh có tỷ lệ cạnh `max(W, H) / min(W, H) > 2,5` (ví dụ `#10735` kích thước `500×118`, tỷ lệ `4,24x`).
 4. **Xóa ảnh trùng nhưng khác nhãn (`4_trung_khac_nhan` — 41 ảnh từ 38 nhóm)**: Resize ảnh về `9×8` để gom nhanh các ảnh giống nhau rồi kiểm tra lại bằng `MAE < 8` trên ảnh `64×64`. Với 38 nhóm trùng nhưng khác nhãn, giữ lại 1 ảnh đúng nhãn (đã kiểm tra bằng mắt) và xóa bản sai nhãn (ví dụ giữ `#0` là `cloudy or overcast`, xóa `#7146` gắn nhầm `foggy or hazy`).
 
-**Tổng hợp từ [cleaning_log.csv](cleaning_log.csv) (342 dòng):**
+**Tổng hợp từ [cleaning_log.csv](../outputs/cleaning_log.csv) (342 dòng):**
 
 | Bước làm sạch (`rule`) | Hành động (`action`) | Số ảnh | Ví dụ |
 | :--- | :---: | :---: | :--- |
@@ -122,9 +122,9 @@ Dataset gốc gồm **18.039 ảnh**. Chương trình quét toàn bộ ảnh the
 | `4_trung_khac_nhan` | `DROP` (Xóa sai nhãn) | 41 | Giữ `#0` (`cloudy or overcast`), xóa `#7146` (`foggy or hazy`) |
 | **Tổng cộng** | **Xóa 304 / Cắt viền 38** | **342** | **Còn lại 17.735 ảnh sạch (98,31% tập gốc)** |
 
-![Phân bố 5 lớp sau làm sạch](outputs/weather_classification_knn_svm/cell_9_img_1.png)
+![Phân bố 5 lớp sau làm sạch](../outputs/weather_classification_knn_svm/cell_9_img_1.png)
 
-![Minh họa 4 bước làm sạch dữ liệu](outputs/weather_classification_knn_svm/cell_9_img_2.png)
+![Minh họa 4 bước làm sạch dữ liệu](../outputs/weather_classification_knn_svm/cell_9_img_2.png)
 
 ## 3.2. Chia tập dữ liệu (Train / Val / Test)
 
@@ -145,11 +145,11 @@ Trích xuất pixel thô `16×16` RGB (768 feature) cho 17.735 ảnh sạch mấ
 - **KNN (`k = 5`)**: **46,13% Accuracy** | **41,07% Macro-F1**.
 - **SVM (balanced, `C = 0.1`)**: **56,32% Accuracy** | **48,98% Macro-F1**.
 
-![Confusion matrix trên tập Val — Pixel thô](outputs/weather_classification_knn_svm/cell_16_img_3.png)
+![Confusion matrix trên tập Val — Pixel thô](../outputs/weather_classification_knn_svm/cell_16_img_3.png)
 
-![12 ảnh đoán sai — Pixel thô + KNN](outputs/weather_classification_knn_svm/cell_18_img_4.png)
+![12 ảnh đoán sai — Pixel thô + KNN](../outputs/weather_classification_knn_svm/cell_18_img_4.png)
 
-![12 ảnh đoán sai — Pixel thô + SVM](outputs/weather_classification_knn_svm/cell_19_img_5.png)
+![12 ảnh đoán sai — Pixel thô + SVM](../outputs/weather_classification_knn_svm/cell_19_img_5.png)
 
 **Nhận xét từ confusion matrix và 12 ảnh đoán sai (pixel thô):**
 - **KNN bị kéo lệch mạnh sang `cloudy` và `foggy`**: trên confusion matrix, lớp `sun or clear` chỉ đúng **34%** (333 ảnh đoán thành `cloudy`, 204 ảnh thành `foggy`), `rain or strom` chỉ đúng **20%** và `snow or frosty` chỉ **38%**. Do 768 chiều quá lớn, khoảng cách giữa các ảnh dễ bị chi phối bởi vật thể lớn ở tiền cảnh — ví dụ `#12191` và `#11770` đều có bầu trời nắng xanh phía trên nhưng tòa nhà và đám đông chiếm gần hết khung hình nên KNN vẫn đoán sai sang `cloudy` và `rain`.
@@ -175,7 +175,7 @@ Nhận xét:
 
 Trên bộ **Histogram HSV + Sobel (78 feature)**, nhóm dò `k ∈ {3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25}` cho KNN và `C ∈ {0.001, 0.01, 0.1, 1}` cho SVM (balanced), chọn theo **Val Macro-F1**:
 
-![Biểu đồ dò k và C trên tập Val](outputs/weather_classification_knn_svm/cell_25_img_6.png)
+![Biểu đồ dò k và C trên tập Val](../outputs/weather_classification_knn_svm/cell_25_img_6.png)
 
 - **Với KNN**: `k = 3` đạt 63,87% F1, `k = 5` đạt 63,92% F1, cao nhất tại **`k = 7`** (**70,83% Accuracy / 64,59% Macro-F1**), sau đó dao động nhẹ quanh 63,0%–64,3% khi tăng `k` lên 25. → Chọn **`k = 7`**.
 - **Với SVM (balanced)**:
@@ -209,13 +209,13 @@ Dùng bộ **Histogram HSV + Sobel (78 feature)** cùng `k = 7` (KNN) và `C = 0
 | `sun or clear` (938) | 78,06% / 79,64% / 78,84% | 78,77% / **80,70%** / **79,73%** |
 | **Tổng thể (Accuracy / Macro-F1)** | **69,45% / 63,96%** | **66,89% / 60,82%** |
 
-![So sánh F1 từng lớp trên tập Test](outputs/weather_classification_knn_svm/cell_29_img_7.png)
+![So sánh F1 từng lớp trên tập Test](../outputs/weather_classification_knn_svm/cell_29_img_7.png)
 
-![Confusion matrix trên tập Test — Histogram HSV + Sobel](outputs/weather_classification_knn_svm/cell_30_img_8.png)
+![Confusion matrix trên tập Test — Histogram HSV + Sobel](../outputs/weather_classification_knn_svm/cell_30_img_8.png)
 
-![12 ảnh đoán sai — Histogram HSV + Sobel + KNN](outputs/weather_classification_knn_svm/cell_32_img_9.png)
+![12 ảnh đoán sai — Histogram HSV + Sobel + KNN](../outputs/weather_classification_knn_svm/cell_32_img_9.png)
 
-![12 ảnh đoán sai — Histogram HSV + Sobel + SVM](outputs/weather_classification_knn_svm/cell_33_img_10.png)
+![12 ảnh đoán sai — Histogram HSV + Sobel + SVM](../outputs/weather_classification_knn_svm/cell_33_img_10.png)
 
 **Đánh giá kết quả và phân tích từ ảnh đoán sai (Histogram HSV + Sobel):**
 - **So sánh hai mô hình**:

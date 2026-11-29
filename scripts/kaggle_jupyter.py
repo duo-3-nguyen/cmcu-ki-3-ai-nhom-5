@@ -12,7 +12,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_URL_FILE = BASE_DIR / "Kaggle's Jupyter Server - VSCode Compatible URL.txt"
 FALLBACK_URL_FILE = BASE_DIR / "kaggle_url.txt"
 KERNEL_FILE = BASE_DIR / ".kaggle_kernel_id.txt"
