@@ -30,17 +30,17 @@ Dataset sử dụng là **`prithivMLmods/WeatherNet-05-18039`** trên Hugging Fa
 5. `sun or clear` (nắng / trời quang): **6.274 ảnh** (34,78%)
 
 Dữ liệu có hai điểm cần lưu ý:
-- **Mất cân bằng dữ liệu (imbalanced)**: hai lớp `cloudy or overcast` và `sun or clear` chiếm gần 72% tổng số ảnh, trong khi `foggy or hazy` chỉ khoảng 7%. Do đó ngoài *Accuracy*, cần dùng thêm **Macro-F1** để đánh giá công bằng cho các lớp ít ảnh.
-- **Có ảnh nhiễu từ Internet**: lẫn ảnh trắng đen, ảnh có viền cùng màu xung quanh, ảnh quá dài hoặc quá hẹp và một số ảnh trùng nhau nhưng bị gắn nhãn khác nhau, nên cần làm sạch trước khi train.
+- **Mất cân bằng dữ liệu**: hai lớp `cloudy or overcast` và `sun or clear` chiếm gần 72% tổng số ảnh, trong khi `foggy or hazy` chỉ khoảng 7%. Do đó ngoài *Accuracy*, cần dùng thêm **Macro-F1** để đánh giá công bằng cho các lớp ít ảnh.
+- **Có nhiều ảnh không đúng định dạng**: lẫn ảnh trắng đen, ảnh có viền cùng màu xung quanh, ảnh quá dài hoặc quá hẹp và một số ảnh trùng nhau nhưng bị gắn nhãn khác nhau, nên cần làm sạch trước khi train.
 
 ## 1.3. Các chức năng chính của chương trình
 Chương trình trong notebook [weather_classification_knn_svm.ipynb](../notebooks/weather_classification_knn_svm.ipynb) gồm **6 bước**:
-1. **Load và làm sạch dữ liệu**: đọc 18.039 ảnh gốc, thực hiện 4 bước làm sạch (xóa ảnh trắng đen, cắt viền cùng màu, xóa ảnh quá dài/hẹp, xóa bản sai nhãn ở ảnh trùng khác nhãn) và lưu cleaning log vào [cleaning_log.csv](../outputs/cleaning_log.csv), giữ lại **17.735 ảnh sạch**.
-2. **Chia tập dữ liệu**: chia theo tỷ lệ **70% Train (12.414 ảnh) / 15% Val (2.660 ảnh) / 15% Test (2.661 ảnh)** (`stratify`, giữ nguyên tỷ lệ các lớp, `random_seed = 0`).
+1. **Load và làm sạch dữ liệu**: đọc 18.039 ảnh gốc, thực hiện 4 bước làm sạch (xóa ảnh trắng đen, cắt viền, xóa ảnh quá dài/hẹp, xóa bản sai nhãn ở ảnh trùng khác nhãn) và lưu cleaning log, giữ lại **17.735 ảnh sạch**.
+2. **Chia tập dữ liệu**: chia theo tỷ lệ **70% Train (12.414 ảnh) / 15% Val (2.660 ảnh) / 15% Test (2.661 ảnh)**.
 3. **Chạy thử KNN và SVM với pixel thô**: resize ảnh về `16×16` RGB (768 feature), chuẩn hóa và chạy thử trên tập Val với `k = 5`, `C = 0.1` làm baseline; xem confusion matrix và 12 ảnh đoán sai của từng mô hình.
 4. **Chạy thử KNN và SVM với Histogram HSV + Sobel**: chia ảnh thành 3 dải ngang, tính Histogram HSV + trung bình cạnh Sobel (78 feature), chạy trên tập Val với cùng `k = 5`, `C = 0.1` để so sánh trực tiếp với pixel thô.
-5. **Dò `k` và `C` trên tập Val**: dò `k` (KNN) và `C` (SVM balanced) trên bộ Histogram HSV + Sobel để chọn tham số có Macro-F1 cao nhất.
-6. **Đánh giá trên tập Test**: kiểm tra trên tập Test bằng `k` và `C` vừa tìm được; xem bảng điểm từng lớp, confusion matrix và 12 ảnh đoán sai của từng mô hình.
+5. **Tìm `k` và `C` trên tập Val**: tìm tham số `k` (KNN) và `C` (SVM) trên bộ Histogram HSV + Sobel.
+6. **Đánh giá trên tập Test**: kiểm tra trên tập Test bằng `k` và `C` vừa tìm được; xem kết quả, confusion matrix, 12 ảnh đoán sai của từng mô hình.
 
 ## 1.4. Các phương pháp có thể áp dụng và lý do chọn KNN, SVM
 Sau khi chuyển ảnh thành vector số, có thể áp dụng một số thuật toán Machine Learning cơ bản như sau:
@@ -63,40 +63,39 @@ Sau khi chuyển ảnh thành vector số, có thể áp dụng một số thu�
 
 ```mermaid
 flowchart TD
-    A["1. Load 18.039 ảnh gốc & Làm sạch (4 bước)<br/>(Lưu cleaning_log.csv, còn 17.735 ảnh sạch)"] --> B["2. Chia dữ liệu (stratify, random_seed = 0)<br/>70% Train (12.414) / 15% Val (2.660) / 15% Test (2.661)"]
-    B --> C1["3. Pixel thô 16×16 RGB (768 feature)<br/>Chạy KNN (k=5) & SVM (C=0.1) trên Val<br/>+ Confusion matrix & 12 ảnh đoán sai"]
-    B --> C2["4. Histogram HSV 3 dải + Sobel Mean (78 feature)<br/>Chạy KNN (k=5) & SVM (C=0.1) trên Val"]
-    C1 --> D["So sánh trên Val → Chọn Histogram HSV + Sobel"]
+    A["1. Load 18.039 ảnh gốc & Làm sạch (4 bước)"] --> B["2. Chia dữ liệu (Train/Val/Test)<br/>(70%/15%/15%)"]
+    B --> C1["3. Chạy KNN & SVM trên Val<br/>Pixel thô 16×16 RGB (768 feature)"]
+    B --> C2["4. Chạy KNN & SVM trên Val<br/>Histogram HSV 3 dải + Sobel Mean (78 feature)"]
+    C1 --> D["5. Tìm tham số k (KNN) & C (SVM balanced) trên Val"]
     C2 --> D
-    D --> E["5. Dò k (KNN) & C (SVM balanced) trên Val"]
-    E --> F["6. Đánh giá trên tập Test (2.661 ảnh)<br/>với k và C tốt nhất<br/>+ Confusion matrix & 12 ảnh đoán sai"]
+    D --> E["6. Đánh giá trên tập Test (2.661 ảnh)<br/>với k và C tốt nhất<br/>+ Confusion matrix & 12 ảnh đoán sai"]
 ```
 
 ## 2.2. Hai thuật toán sử dụng
 
 1. **K-Nearest Neighbors (KNN)**:
    - **Cách hoạt động**: Khi gặp ảnh mới, KNN tính khoảng cách từ vector của ảnh đó tới toàn bộ ảnh trong tập Train, lấy ra **`k` ảnh gần nhất** để chọn nhãn. Nhóm dùng `weights = "distance"` để ảnh càng gần có trọng số càng lớn.
-   - **Tham số chính**: Số láng giềng `k` (dò trên `{3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25}`). Nếu `k` quá nhỏ thì dễ bị ảnh nhiễu (outlier) làm lệch kết quả; nếu `k` quá lớn thì lớp ít ảnh dễ bị lớp nhiều ảnh lấn át.
+   - **Tham số chính**: Số láng giềng `k`.
 
 2. **Support Vector Machine — SVM (balanced)**:
-   - **Cách hoạt động**: Tìm các mặt phẳng phân tách (hyperplane) giữa 5 lớp sao cho margin rộng nhất có thể.
+   - **Cách hoạt động**: Tìm các siêu phẳng phân tách 5 lớp sao cho margin rộng nhất có thể.
    - **Tham số chính**:
      - Tham số **`C` (regularization)** (dò trên `{0.001, 0.01, 0.1, 1}`): `C` nhỏ ưu tiên margin rộng để tránh overfitting; `C` lớn ép mô hình phân loại đúng nhiều hơn trên tập Train.
      - Tham số **`class_weight = "balanced"`**: tăng trọng số cho các lớp ít ảnh như `foggy or hazy`, `rain or strom`, `snow or frosty` để mô hình không bỏ qua chúng.
 
-## 2.3. Hai cách trích xuất đặc trưng
+## 2.3. Hai cách tính đặc trưng
 
-1. **Pixel thô `16×16` RGB (768 feature — baseline)**:
+1. **Pixel thô `16×16` RGB (768 feature)**:
    - Resize mỗi ảnh về `16×16`, chia giá trị pixel cho 255 rồi flatten thành vector `16 × 16 × 3 = 768` số.
    - Ưu điểm là đơn giản nhất; nhược điểm là số chiều lớn và dễ sai khi vị trí vật thể (nhà cửa, cây cối...) trong ảnh thay đổi.
 
 2. **Histogram HSV + Sobel theo 3 dải ngang (78 feature)**:
-   - Ảnh thời tiết ngoài trời thường có bố cục chia khá rõ theo chiều dọc: **dải trên** là bầu trời, **dải giữa** là cảnh vật, **dải dưới** là mặt đường, mặt đất hoặc tuyết. Vì vậy ảnh được chia theo chiều cao thành **3 dải ngang bằng nhau**.
+   - Ảnh thời tiết ngoài trời thường có bố cục chia theo các dải ngang: (bầu trời, cảnh vật, mặt đất), (bầu trời 2/3, cảnh vật 1/3),... Vì vậy ảnh được chia theo chiều cao thành **3 dải ngang bằng nhau**.
    - **Histogram HSV (72 feature)**: Chuyển ảnh từ `RGB` sang **`HSV`** (tông màu `H`, độ đậm màu `S`, độ sáng `V`). Trên mỗi dải tính histogram **8 bins** cho từng kênh rồi chia cho số pixel trong dải → `3 × 3 × 8 = 72` giá trị.
-   - **Sobel (6 feature)**: Chuyển ảnh sang ảnh xám, tính cạnh ngang `|Sobel_x|` và cạnh dọc `|Sobel_y|` (`ksize = 3`), rồi lấy trung bình (`mean`) trên từng dải → `3 × 2 = 6` giá trị. Phần này phản ánh độ sắc nét của cảnh, giúp tách ảnh mờ sương (`foggy or hazy`) khỏi trời nhiều mây (`cloudy or overcast`).
+   - **Sobel (6 feature)**: Histogram HSV chỉ có thể thống kê tần suất của màu sắc nên cần thêm feature để thể hiện chi tiết trên bức ảnh. Chuyển ảnh sang ảnh xám, tính cạnh ngang `|Sobel_x|` và cạnh dọc `|Sobel_y|` (`ksize = 3`), rồi lấy trung bình (`mean`) trên từng dải → `3 × 2 = 6` giá trị. Phần này phản ánh độ sắc nét của cảnh, giúp tách biệt ảnh sương (`foggy or hazy`).
 
 ## 2.4. Chuẩn hóa và công cụ thực hiện
-- **Chuẩn hóa**: Dùng `StandardScaler` (`fit` trên tập Train, `transform` trên Val và Test) để đưa phần Histogram (nằm trong `[0, 1]`) và phần Sobel (giá trị lớn hơn) về cùng thang đo, tránh việc Sobel lấn át khi KNN tính khoảng cách.
+- **Chuẩn hóa**: Dùng `StandardScaler`.
 - **Công cụ**: Python 3 trên Jupyter Notebook với các thư viện `datasets`, `opencv-python (cv2)`, `numpy`, `pandas`, `scikit-learn` và `matplotlib`.
 
 ---
@@ -158,7 +157,7 @@ Trích xuất pixel thô `16×16` RGB (768 feature) cho 17.735 ảnh sạch mấ
 
 ## 3.4. Kết quả với Histogram HSV + Sobel trên tập Val (`k = 5`, `C = 0.1`)
 
-Trích xuất **Histogram HSV 3 dải ngang + Sobel Mean (78 feature)** mất **62,2 giây**. Bảng dưới so sánh trực tiếp hai bộ feature trên tập Val với cùng `k = 5` và `C = 0.1`:
+Tính **Histogram HSV 3 dải ngang + Sobel Mean (78 feature)** mất **62,2 giây**. Bảng dưới so sánh trực tiếp hai bộ feature trên tập Val với cùng `k = 5` và `C = 0.1`:
 
 | Bộ feature | Số chiều | Mô hình | Val Acc (%) | Val Macro-F1 (%) |
 | :--- | :---: | :--- | :---: | :---: |
@@ -173,7 +172,7 @@ Nhận xét:
 
 ## 3.5. Dò `k` và `C` trên tập Val
 
-Trên bộ **Histogram HSV + Sobel (78 feature)**, nhóm dò `k ∈ {3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25}` cho KNN và `C ∈ {0.001, 0.01, 0.1, 1}` cho SVM (balanced), chọn theo **Val Macro-F1**:
+Trên bộ **Histogram HSV + Sobel (78 feature)**, `k ∈ {3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25}` cho KNN và `C ∈ {0.001, 0.01, 0.1, 1}` cho SVM chọn theo **Val Macro-F1**:
 
 ![Biểu đồ dò k và C trên tập Val](../outputs/weather_classification_knn_svm/cell_25_img_6.png)
 
@@ -191,7 +190,7 @@ SVM đạt cao nhất tại **`C = 0.01`** (**66,77% Accuracy / 60,93% Macro-F1*
 
 ## 3.6. Đánh giá trên tập Test
 
-Dùng bộ **Histogram HSV + Sobel (78 feature)** cùng `k = 7` (KNN) và `C = 0.01` (SVM balanced) đã chọn ở Bước 5 để đánh giá trên **tập Test (2.661 ảnh)**:
+Dùng bộ **Histogram HSV + Sobel (78 feature)** cùng `k = 7` (KNN) và `C = 0.01` (SVM) đã chọn ở Bước 5 để đánh giá trên **tập Test (2.661 ảnh)**:
 
 | Mô hình | Tham số | Test Acc (%) | Test Macro-F1 (%) | Thời gian Train (s) | Thời gian Dự đoán (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -225,7 +224,6 @@ Dùng bộ **Histogram HSV + Sobel (78 feature)** cùng `k = 7` (KNN) và `C = 0
   1. **Trời mưa không lộ rõ qua thống kê màu và cạnh**: `rain or strom` vẫn có F1 thấp nhất (43,53% ở KNN và 35,25% ở SVM), với 36–38% số ảnh mưa bị đoán thành `cloudy or overcast`. Trên ảnh `#9541` (mưa to có người che ô, nền cây tối) và `#8340` (đường phố mưa có người mặc áo mưa), mô hình chỉ thấy tông màu xám tối giống trời nhiều mây; còn `#9460` có nền trời và màn mưa trắng sáng nên SVM lại đoán thành `snow`, `#8610` có mặt sân ướt mờ xám nên KNN đoán thành `foggy`.
   2. **Ảnh chụp cận cảnh hoặc ít thấy bầu trời**: Bộ feature dựa vào giả định dải trên là bầu trời, nên khi ảnh không có trời hoặc bị vật thể che gần hết thì dễ đoán sai — như `#13388` (thùng gỗ sát tường), `#14858` (đấu trường đá sáng màu → đoán thành `snow`), `#17513` (đập nước tông tối) ở lớp `sun`, hay `#2981`, `#5744` ở lớp `cloudy`. Ngay cả khi có bầu trời nhưng nắng gắt làm trời cháy sáng trắng như `#17189`, SVM cũng nhầm sang `cloudy`.
   3. **Sương mù có nhiều chi tiết sắc nét hoặc chụp lúc tối**: Sobel giúp tách sương mù nhờ ảnh ít cạnh, nhưng khi ảnh sương mù có nhiều cành cây đan dày ở tiền cảnh (`#6792`, `#6758`) thì giá trị Sobel tăng lên và SVM đoán nhầm sang `cloudy`; còn ảnh sương mù ban đêm có đèn xe trên đường tối (`#6772`) hoặc có chữ lớn che giữa ảnh (`#7344`) thì bị đoán sang `rain`.
-  4. **Ảnh có đồng thời hai yếu tố thời tiết (gần ranh giới giữa các lớp)**: Một số ảnh thực tế mang dấu hiệu của cả hai lớp nhưng dataset chỉ gán 1 nhãn — ví dụ `#2406` nhãn là `cloudy` nhưng mặt đất phủ kín tuyết (SVM đoán `snow`); `#6786` và `#6784` nhãn là `foggy` nhưng nền dưới có tuyết trắng hoặc mây tối (KNN đoán `snow` và `rain`); `#10948` có tuyết trên cành cây nhưng nền trời phía sau xanh sáng (SVM đoán `sun`); `#3135` nhãn `cloudy` nhưng vẫn lộ mảng trời xanh sáng (KNN đoán `sun`). Ngoài ra các ảnh có watermark lớn (`#10173`) cũng gây nhiễu nhẹ cho histogram và cạnh.
 
 ---
 
@@ -240,9 +238,9 @@ Dùng bộ **Histogram HSV + Sobel (78 feature)** cùng `k = 7` (KNN) và `C = 0
 ## 4.2. Hạn chế và hướng phát triển
 - **Hạn chế**: Qua phân tích ảnh đoán sai, bộ feature màu + Sobel theo 3 dải vẫn chưa nhận ra được các chi tiết nhỏ như hạt mưa, ô che mưa hay mặt đường ướt; đồng thời dễ sai với ảnh chụp cận cảnh không thấy bầu trời hoặc ảnh giao thoa giữa hai kiểu thời tiết.
 - **Hướng phát triển**:
-  1. Thử thêm khoảng cách `Manhattan (L1)` cho KNN vì thường hợp với dữ liệu histogram.
-  2. Chia ảnh thành lưới nhỏ hơn (như `3×3`) để giữ thêm thông tin vùng trung tâm ảnh.
-  3. Thử nghiệm thêm các thuật toán Machine Learning cổ điển khác như Random Forest hoặc đặc trưng kết cấu (như LBP, HOG) trên cùng tập dữ liệu.
+  1. Thử thêm khoảng cách `Manhattan` cho KNN vì thường hợp với dữ liệu histogram.
+  2. Chia ảnh thành lưới nhỏ hơn (như `3×3`) để bao trùm được cả những ảnh có bố cục ngang như 2 bên lề đường.
+  3. Thử nghiệm thêm các thuật toán Machine Learning khác như Random Forest trên cùng tập dữ liệu.
 
 ---
 
